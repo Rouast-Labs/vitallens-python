@@ -272,8 +272,10 @@ class StreamSession:
     if (timestamp - self.last_processed_time) < (min_interval - 0.005):
       return
     self.last_processed_time = timestamp
+    face_updated = False
     if face is not None:
       self.current_face = face
+      face_updated = True
     elif self.face_detector and (timestamp - self.last_fdet_time) >= (1.0 / self.fdet_fs):
       faces_rel, _ = self.face_detector(inputs=frame[np.newaxis], n_frames=1, fps=30.0)
       detected = None
@@ -282,6 +284,7 @@ class StreamSession:
         self.current_face = (faces_rel[0][0] * [w, h, w, h]).astype(np.int64)
         x0, y0, x1, y1 = (float(v) for v in self.current_face)
         detected = vc.Rect(x=x0, y=y0, width=x1 - x0, height=y1 - y0)
+        face_updated = True
       # A miss keeps the last face until none was found for the hold time
       if self.face_hold.update(detected, timestamp) is None:
         self.current_face = None
@@ -290,7 +293,7 @@ class StreamSession:
     if self.current_face is None:
       return
     # ROI calculation and registration
-    if self.current_roi_rust is None or (timestamp - self.last_fdet_time) < 0.05:
+    if self.current_roi_rust is None or face_updated:
       self.current_roi_rust = vc.calculate_roi(
         face=vc.Rect(
           x=float(self.current_face[0]),
