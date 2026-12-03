@@ -56,22 +56,6 @@ def download_file(url: str, dest: str):
   else:
     logging.info(f"{dest} already exists, skipping download.")
 
-def merge_faces(faces: np.ndarray) -> tuple:
-  """Compute the union of all faces.
-  
-  Args:
-    faces: The face detections. Shape (n, 4)
-  Returns:
-    union: Tuple (x0, y0, x1, y1)
-  """
-  # Get the minimum x0, y0 and maximum x1, y1 values across all frames
-  x0 = np.min(faces[:, 0])
-  y0 = np.min(faces[:, 1])
-  x1 = np.max(faces[:, 2])
-  y1 = np.max(faces[:, 3])
-  # Return as tuple
-  return (x0, y0, x1, y1)
-
 def check_faces(
     faces: Union[list, np.ndarray],
     inputs_shape: tuple

@@ -2,12 +2,10 @@ import numpy as np
 import time
 import vitallens_core as vc
 from vitallens.stream import FrameBuffer, InferenceContext, BufferManager, StreamSession
-from vitallens.methods.simple_rppg_method import SimpleRPPGMethod
 
-class DummyStreamRPPG(SimpleRPPGMethod):
+class DummyStreamRPPG:
   def __init__(self):
-    super().__init__()
-    config = vc.SessionConfig(
+    self.session_config = vc.SessionConfig(
         model_name="dummy",
         supported_vitals=["heart_rate"],
         return_waveforms=["ppg_waveform"],
@@ -16,14 +14,15 @@ class DummyStreamRPPG(SimpleRPPGMethod):
         n_inputs=1,
         roi_method="face"
     )
-    self.parse_config(config, est_window_length=5, est_window_overlap=0)
-    self.input_size = config.input_size
+    self.roi_method = self.session_config.roi_method
+    self.fps_target = self.session_config.fps_target
+    self.input_size = self.session_config.input_size
+    self.model_used = None
 
-  def algorithm(self, rgb: np.ndarray, fps: float) -> np.ndarray:
-    return np.mean(rgb, axis=-1)
-
-  def pulse_filter(self, sig: np.ndarray, fps: float) -> np.ndarray:
-    return sig
+  def infer_stream(self, frames: np.ndarray, fps: float, state=None):
+    assert frames.shape[1:] == (10, 10, 3)
+    sig = np.mean(frames, axis=(1, 2, 3))
+    return {'ppg_waveform': sig}, {'ppg_waveform': np.ones_like(sig)}, np.ones_like(sig), None
 
 def test_frame_buffer():
   roi = vc.Rect(x=0.0, y=0.0, width=10.0, height=10.0)

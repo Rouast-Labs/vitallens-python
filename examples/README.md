@@ -39,12 +39,6 @@ python examples/test.py \
   --vitals_path=examples/sample_vitals_2.csv
 ```
 
-You can also benchmark local methods (no API key required):
-
-```bash
-python examples/test.py --method=POS --video_path=examples/sample_video_1.mp4
-```
-
 ## Integration Recipes
 
 Copy-paste patterns for common integration scenarios.

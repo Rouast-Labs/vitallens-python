@@ -12,7 +12,7 @@ import sys
 sys.path.append('../vitallens-python')
 
 from vitallens.constants import API_MAX_FRAMES, API_MIN_FRAMES, API_FILE_URL, API_RESOLVE_URL, API_RESOLVE_TIMEOUT, API_STREAM_TIMEOUT, API_FILE_TIMEOUT
-from vitallens.methods.vitallens import VitalLensRPPGMethod, _resolve_model_config
+from vitallens.api import VitalLensRPPGMethod, _resolve_model_config
 from vitallens.errors import VitalLensAPIKeyError, VitalLensAPIError, VitalLensAPIQuotaExceededError
 
 # The CI jobs share one dev API key and its rate limit. The heavy real-API tests (many requests in a
@@ -48,7 +48,7 @@ def create_mock_response(
 @pytest.fixture
 def mock_resolve_config():
   """Provides a default successful mock for the resolve_model_config call."""
-  with patch('vitallens.methods.vitallens._resolve_model_config') as mock:
+  with patch('vitallens.api._resolve_model_config') as mock:
     mock.return_value = vc.SessionConfig(
       model_name="vitallens-2.0",
       n_inputs=5,
@@ -376,7 +376,7 @@ def test_VitalLens_API_resolve_model(request):
   assert method.input_size == 40
   assert method.fps_target > 0
 
-@patch('vitallens.methods.vitallens._resolve_model_config')
+@patch('vitallens.api._resolve_model_config')
 def test_VitalLensRPPGMethod_init_errors(mock_resolve):
   """Tests that exceptions from _resolve_model_config are propagated."""
   mock_resolve.side_effect = VitalLensAPIKeyError("Test key error")

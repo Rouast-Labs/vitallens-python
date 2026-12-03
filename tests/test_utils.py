@@ -5,7 +5,7 @@ import pytest
 import sys
 sys.path.append('../vitallens-python')
 
-from vitallens.utils import merge_faces, check_faces, check_faces_in_roi
+from vitallens.utils import check_faces, check_faces_in_roi
 
 @pytest.mark.parametrize("file", [True, False])
 def test_probe_video_inputs(request, file):
@@ -85,14 +85,6 @@ def test_parse_video_inputs_wrong_type():
   with pytest.raises(Exception):
     _ = parse_image_inputs(12345, fps=30.)
 
-def test_merge_faces():
-  np.testing.assert_equal(
-    merge_faces(np.asarray([[2, 4, 3, 7],
-                            [1, 3, 4, 6],
-                            [2, 4, 5, 7],
-                            [3, 5, 4, 8]])),
-    np.asarray([1, 3, 5, 8]))
-  
 @pytest.mark.parametrize("faces", [None, [[[3, 5, 4, 8], [3, 5, 4, 8]], [[3, 5, 4, 8], [2, 6, 4, 8]]], [[3, 5, 4, 8], [2, 6, 4, 8]], [3, 5, 4, 8]])
 @pytest.mark.parametrize("faces_list", [True, False])
 def test_check_faces(faces, faces_list):

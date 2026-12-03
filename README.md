@@ -20,7 +20,6 @@
 The library provides:
 
 - **High-Fidelity Accuracy:** A simple interface to the VitalLens API for state-of-the-art estimation (heart rate, respiratory rate, HRV).
-- **Local Fallbacks:** Implementations of classic rPPG algorithms (`pos`, `chrom`, `g`) for local, API-free processing.
 - **Flexible Input:** Support for video files and in-memory `np.ndarray`.
 - **Real-time Streaming:** `stream()` context manager for low-latency live inference.
 - **Face Detection:** Integrated fast face detection and ROI management.
@@ -35,23 +34,9 @@ pip install vitallens
 
 ## Quickstart
 
-### Try it instantly (No API Key)
+### Process a Video File
 
-You can test the library immediately using classic local algorithms (like `pos`). This runs entirely on your machine.
-
-```python
-from vitallens import VitalLens
-
-# Use a local method (Pulse only, no API Key required)
-vl = VitalLens(method="pos")
-
-results = vl("path/to/video.mp4")
-print("Heart Rate:", results[0]['vitals']['heart_rate']['value'])
-```
-
-### Get High-Fidelity Accuracy (with API Key)
-
-To get improved accuracy and advanced metrics like **Respiratory Rate** and **HRV**, use the `vitallens` method. You can get a free key from the [API Dashboard](https://www.rouast.com/api).
+You need an API key. You can get a free key from the [API Dashboard](https://www.rouast.com/api).
 
 ```python
 from vitallens import VitalLens

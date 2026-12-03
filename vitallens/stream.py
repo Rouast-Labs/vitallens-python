@@ -29,7 +29,7 @@ from typing import Callable, Optional
 import uuid
 import vitallens_core as vc
 
-from vitallens.methods.simple_rppg_method import SimpleRPPGMethod
+from vitallens.api import VitalLensRPPGMethod
 
 @dataclass
 class InferenceContext:
@@ -217,12 +217,12 @@ class BufferManager:
 
 class StreamSession:
   """Context manager handling background inference and buffer synchronization for live streams."""
-  def __init__(self, rppg_method, face_detector=None, fdet_fs=1.0, on_result: Optional[Callable] = None,
+  def __init__(self, rppg_method: VitalLensRPPGMethod, face_detector=None, fdet_fs=1.0, on_result: Optional[Callable] = None,
                face_hold_seconds: Optional[float] = None):
     """Initialize the streaming session and start the background inference thread.
 
     Args:
-      rppg_method: The method instance (e.g., VitalLensRPPGMethod) to use.
+      rppg_method: The VitalLensRPPGMethod instance to use.
       face_detector: Optional instance of FaceDetector for automatic tracking.
       fdet_fs: Frequency [Hz] at which to run automatic face detection.
       on_result: Optional callback for asynchronous result handling.
@@ -326,13 +326,8 @@ class StreamSession:
         library='prpy', scale_algorithm='bilinear', allow_image=True, videodims=False
       )
 
-      if isinstance(self.rppg, SimpleRPPGMethod):
-        payload = np.mean(parsed_frame, axis=(0, 1))
-      else:
-        payload = parsed_frame
-
       ctx = InferenceContext(timestamp=timestamp, roi=buf_roi, face_conf=1.0)
-      self.buffer_manager.append(buf_id, payload, ctx)
+      self.buffer_manager.append(buf_id, parsed_frame, ctx)
 
   def get_result(self, block=False, timeout=None):
     """Pull the latest inference results from the session queue.
@@ -410,7 +405,7 @@ class StreamSession:
       'vitals': {},
       'waveforms': {},
       'message': session_result.message,
-      **({'model_used': self.rppg.model_used} if getattr(self.rppg, 'model_used', None) else {}),
+      **({'model_used': self.rppg.model_used} if self.rppg.model_used else {}),
       'core_version': vc.core_version(),
       'fps': session_result.fps,
       'n': len(session_result.timestamp),

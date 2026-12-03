@@ -1,22 +1,51 @@
+import base64
 import json
+from json import dumps
 import numpy as np
 import os
 import pytest
 import time
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import sys
 sys.path.append('../vitallens-python')
 
-import vitallens_core
+import vitallens_core as vc
 from vitallens.client import VitalLens, Method
 
-@pytest.mark.parametrize("method_arg", [Method.G, "chrom", "pos"])
+def mock_resolve(*args, **kwargs):
+  return vc.SessionConfig(
+    model_name="vitallens-2.0",
+    supported_vitals=["heart_rate", "respiratory_rate"],
+    return_waveforms=["ppg_waveform", "respiratory_waveform"],
+    fps_target=30.0,
+    input_size=40,
+    n_inputs=5,
+    roi_method="upper_body_cropped"
+  )
+
+def mock_post(self, url, headers, json, **kwargs):
+  """Return a 60 bpm pulse and a 15 bpm respiration for the frames that were sent."""
+  n = len(base64.b64decode(json["video"])) // (40 * 40 * 3)
+  t = np.arange(n) / 30.0
+  body = {
+    "waveforms": {
+      "ppg_waveform": {"data": np.sin(2 * np.pi * 1.0 * t).tolist(), "confidence": [1.0] * n},
+      "respiratory_waveform": {"data": np.sin(2 * np.pi * 0.25 * t).tolist(), "confidence": [1.0] * n}
+    },
+    "face": {"confidence": [1.0] * n},
+    "model_used": "vitallens-2.0"
+  }
+  return Mock(status_code=200, text=dumps(body))
+
+@pytest.mark.parametrize("method_arg", [Method.VITALLENS, "vitallens", "vitallens-2.0"])
 @pytest.mark.parametrize("detect_faces", [True, False])
 @pytest.mark.parametrize("file", [True, False])
 @pytest.mark.parametrize("export", [True, False])
+@patch("vitallens.api._resolve_model_config", new=mock_resolve)
+@patch("requests.Session.post", new=mock_post)
 def test_VitalLens(request, method_arg, detect_faces, file, export):
-  vl = VitalLens(method=method_arg, detect_faces=detect_faces, export_to_json=export)
+  vl = VitalLens(method=method_arg, api_key="fake", detect_faces=detect_faces, export_to_json=export)
   if file:
     test_video_path = request.getfixturevalue('test_video_path')
     result = vl(test_video_path, faces = None if detect_faces else [247, 57, 440, 334], export_filename="test")
@@ -30,9 +59,9 @@ def test_VitalLens(request, method_arg, detect_faces, file, export):
   assert np.asarray(result[0]['waveforms']['ppg_waveform']['data']).shape == (630,)
   assert np.asarray(result[0]['waveforms']['ppg_waveform']['confidence']).shape == (630,)
   np.testing.assert_allclose(result[0]['vitals']['heart_rate']['value'], 60, atol=10)
-  assert result[0]['vitals']['heart_rate']['confidence'] == 1.0
-  assert result[0]['core_version'] == vitallens_core.core_version()
-  assert 'model_used' not in result[0]
+  np.testing.assert_allclose(result[0]['vitals']['heart_rate']['confidence'], 1.0, atol=1e-3)
+  assert result[0]['core_version'] == vc.core_version()
+  assert result[0]['model_used'] == 'vitallens-2.0'
   if export:
     test_json_path = os.path.join("test.json")
     assert os.path.exists(test_json_path)
@@ -43,8 +72,17 @@ def test_VitalLens(request, method_arg, detect_faces, file, export):
     assert np.asarray(data[0]['waveforms']['ppg_waveform']['data']).shape == (630,)
     assert np.asarray(data[0]['waveforms']['ppg_waveform']['confidence']).shape == (630,)
     np.testing.assert_allclose(data[0]['vitals']['heart_rate']['value'], 60, atol=10)
-    assert data[0]['vitals']['heart_rate']['confidence'] == 1.0
+    np.testing.assert_allclose(data[0]['vitals']['heart_rate']['confidence'], 1.0, atol=1e-3)
     os.remove(test_json_path)
+
+@pytest.mark.parametrize("method_arg", ["g", "chrom", "pos"])
+def test_VitalLens_removed_methods(method_arg):
+  with pytest.raises(ValueError, match="has been removed"):
+    VitalLens(method=method_arg)
+
+def test_VitalLens_unknown_method():
+  with pytest.raises(ValueError, match="Unknown method"):
+    VitalLens(method="unknown")
 
 # The CI jobs share one dev API key and its rate limit. The heavy real-API tests (many requests in a
 # short time) therefore run in one CI job only, which sets VITALLENS_HEAVY_E2E. Set it locally to run them.
