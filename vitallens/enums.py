@@ -23,10 +23,6 @@ from enum import Enum, IntEnum
 class Method(Enum):
   # Automatic model selection
   VITALLENS = "vitallens"
-  # Simple methods
-  G = "g"
-  CHROM = "chrom"
-  POS = "pos"
   # DEPRECATED. Kept for backward compatibility.
   # -> Use string values as args for VitalLens
   VITALLENS_1_0 = "vitallens-1.0"

@@ -14,17 +14,7 @@ from vitallens import VitalLens, Method
 from vitallens.utils import download_file
 
 COLOR_GT = '#000000'
-METHOD_COLORS = {
-  Method.VITALLENS: '#00a4df',
-  Method.G: '#00ff00',
-  Method.CHROM: '#4ceaff',
-  Method.POS: '#23b031'
-}
-
-def get_method_color(method):
-  if isinstance(method, Method) and method in METHOD_COLORS:
-    return METHOD_COLORS[method]
-  return '#00a4df'
+COLOR_METHOD = '#00a4df'
 
 SAMPLE_VIDEO_URLS = {
   'examples/sample_video_1.mp4': 'https://github.com/Rouast-Labs/vitallens-python/raw/main/examples/sample_video_1.mp4',
@@ -78,7 +68,7 @@ def run(args=None):
   else:
     fig, ax1 = plt.subplots(1, figsize=(15, 6))
   method_name = args.method.name if hasattr(args.method, 'name') else str(args.method)
-  method_color = get_method_color(args.method)
+  method_color = COLOR_METHOD
   fig.suptitle(f"Vital signs from {args.video_path} using {method_name} ({time_ms:.2f} ms)")
   ax1.set_ylabel('Waveform (unitless)', color=method_color)
   ax1.tick_params(axis='y', labelcolor=method_color)

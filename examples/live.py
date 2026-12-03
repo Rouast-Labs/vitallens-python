@@ -32,8 +32,8 @@ def draw_waveform(frame, data, color, rect, title):
 
 def main():
   parser = argparse.ArgumentParser(description="VitalLens Live Webcam Demo")
-  parser.add_argument('--method', type=str, default='pos', help='Method to use (e.g., pos, chrom, g, vitallens)')
-  parser.add_argument('--api_key', type=str, default=None, help='API key (required for vitallens method)')
+  parser.add_argument('--method', type=str, default='vitallens', help='Method to use (e.g., vitallens, vitallens-2.0)')
+  parser.add_argument('--api_key', type=str, default=None, help='Your API key')
   args = parser.parse_args()
 
   vl = VitalLens(method=args.method, api_key=args.api_key)

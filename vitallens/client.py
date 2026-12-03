@@ -27,16 +27,15 @@ from prpy.numpy.image import probe_image_inputs
 from typing import Union, Callable
 import vitallens_core as vc
 
+from vitallens.api import VitalLensRPPGMethod
 from vitallens.enums import Method
-from vitallens.methods.g import GRPPGMethod
-from vitallens.methods.chrom import CHROMRPPGMethod
-from vitallens.methods.pos import POSRPPGMethod
-from vitallens.methods.vitallens import VitalLensRPPGMethod
 from vitallens.ssd import FaceDetector
 from vitallens.stream import StreamSession
 from vitallens.utils import check_faces, convert_ndarray_to_list
 
 logging.getLogger().setLevel("INFO")
+
+REMOVED_METHODS = ("pos", "chrom", "g")
 
 class VitalLens:
   def __init__(
@@ -56,17 +55,16 @@ class VitalLens:
     ):
     """Initialises the client. Loads face detection model if necessary.
 
-    You can choose from several rPPG `method`:
+    You can choose from several values for `method`:
 
       * `vitallens`: Recommended. Uses the VitalLens API and automatically selects the best model for your API key.
       * `vitallens-2.0`: Force the use of the VitalLens 2.0 model.
       * `vitallens-1.0`: Force the use of the VitalLens 1.0 model.
       * `vitallens-1.1`: Force the use of the VitalLens 1.1 model.
-      * `pos`, `chrom`, `g`: Classic rPPG algorithms that run locally and do not require an API key.
 
     Args:
-      method: The rPPG method to be used for inference.
-      api_key: Usage key for the VitalLens API (required for vitallens methods, unless using proxy)
+      method: The VitalLens model to be used for inference.
+      api_key: Usage key for the VitalLens API (required unless using proxy)
       proxies: Dictionary mapping protocol to the URL of the proxy.
       detect_faces: `True` if faces need to be detected, otherwise `False`.
       estimate_rolling_vitals: Set `True` to also estimate each vital over time (under `rolling_vitals`).
@@ -86,20 +84,16 @@ class VitalLens:
     else:
       self.method_name = str(method)
 
-    if self.method_name.startswith("vitallens"):
-      self.rppg = VitalLensRPPGMethod(
-        api_key=api_key,
-        requested_model_name=self.method_name,
-        proxies=proxies
-      )
-    elif self.method_name == "g":
-      self.rppg = GRPPGMethod()
-    elif self.method_name == "chrom":
-      self.rppg = CHROMRPPGMethod()
-    elif self.method_name == "pos":
-      self.rppg = POSRPPGMethod()
-    else:
+    if self.method_name in REMOVED_METHODS:
+      raise ValueError(f"The local method '{self.method_name}' has been removed. Use method='vitallens' with an API key instead.")
+    if not self.method_name.startswith("vitallens"):
       raise ValueError(f"Unknown method or model: {self.method_name}")
+
+    self.rppg = VitalLensRPPGMethod(
+      api_key=api_key,
+      requested_model_name=self.method_name,
+      proxies=proxies
+    )
 
     self.detect_faces = detect_faces
     self.estimate_rolling_vitals = estimate_rolling_vitals
@@ -179,10 +173,6 @@ class VitalLens:
     """
     # Probe inputs
     inputs_shape, fps, _ = probe_image_inputs(video, fps=fps, allow_image=False)
-    # Warning if using long video with simple rPPG method
-    target_fps = override_fps_target if override_fps_target is not None else self.rppg.fps_target
-    if not isinstance(self.rppg, VitalLensRPPGMethod) and (inputs_shape[0] / fps * target_fps) > 3600:
-      logging.warning("Inference for long videos has yet to be optimized for POS / G / CHROM. This may consume significant memory.")
     _, height, width, _ = inputs_shape
     if self.detect_faces:
       # Detect faces
@@ -236,7 +226,7 @@ class VitalLens:
             for k, v in session_result.rolling_vitals.items()
         } if session_result.rolling_vitals else {},
         'message': session_result.message,
-        **({'model_used': self.rppg.model_used} if getattr(self.rppg, 'model_used', None) else {}),
+        **({'model_used': self.rppg.model_used} if self.rppg.model_used else {}),
         'core_version': vc.core_version(),
         'fps': session_result.fps,
         'n': len(session_result.timestamp),

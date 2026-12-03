@@ -53,9 +53,3 @@ API_FILE_TIMEOUT = (300, 300)
 # API_FILE_URL="https://api-dev.rouast.com/vitallens-dev/file"
 # API_STREAM_URL="https://api-dev.rouast.com/vitallens-dev/stream"
 # API_RESOLVE_URL="https://api-dev.rouast.com/vitallens-dev/resolve-model"
-
-# Video error message
-VIDEO_PARSE_ERROR = "Unable to parse input video. There may be an issue with the video file."
-
-# Disclaimer message
-DISCLAIMER = "The provided values are estimates and should be interpreted according to the provided confidence levels ranging from 0 to 1. The VitalLens API is not a medical device and its estimates are not intended for any medical purposes."

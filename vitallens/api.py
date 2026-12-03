@@ -37,7 +37,6 @@ from vitallens.constants import API_MAX_FRAMES, API_OVERLAP
 from vitallens.constants import API_FILE_URL, API_STREAM_URL, API_RESOLVE_URL
 from vitallens.constants import API_RESOLVE_TIMEOUT, API_STREAM_TIMEOUT, API_FILE_TIMEOUT
 from vitallens.errors import VitalLensAPIKeyError, VitalLensAPIQuotaExceededError, VitalLensAPIError
-from vitallens.methods.rppg_method import RPPGMethod
 from vitallens.signal import reassemble_from_windows
 from vitallens.utils import check_faces_in_roi, get_api_origin
 
@@ -92,7 +91,7 @@ def _resolve_model_config(
   except Exception as e:
     raise VitalLensAPIError(f"An unexpected error occurred while resolving model config: {e}")
 
-class VitalLensRPPGMethod(RPPGMethod):
+class VitalLensRPPGMethod:
   """RPPG method using the VitalLens API for inference"""
   def __init__(
       self,
@@ -107,13 +106,11 @@ class VitalLensRPPGMethod(RPPGMethod):
       requested_model_name: The requested VitalLens model name,
       proxies: Dictionary mapping protocol to the URL of the proxy
     """
-    super(VitalLensRPPGMethod, self).__init__()
     if proxies is None and (api_key is None or api_key == ''):
       raise VitalLensAPIKeyError()
     self.api_key = api_key
     self.proxies = proxies
-    self.session_config = _resolve_model_config(api_key=api_key, model_name=requested_model_name, proxies=proxies)
-    self.parse_config(self.session_config)
+    self.parse_config(_resolve_model_config(api_key=api_key, model_name=requested_model_name, proxies=proxies))
     self.resolved_model = self.session_config.model_name
     self.model_used = None
     self.requested_model_name = requested_model_name if requested_model_name != "vitallens" else None
@@ -125,14 +122,10 @@ class VitalLensRPPGMethod(RPPGMethod):
     Args:
       config: The method's SessionConfig
     """
-    super(VitalLensRPPGMethod, self).parse_config(config=config)
-    self.n_inputs = config.n_inputs
+    self.session_config = config
+    self.roi_method = config.roi_method
+    self.fps_target = config.fps_target
     self.input_size = config.input_size
-    vitals = [vc.get_vital_info(v).id for v in config.supported_vitals if vc.get_vital_info(v) is not None]
-    waveforms = config.return_waveforms or []
-    self.signals = set(vitals + waveforms)
-    self.est_window_length = 0
-    self.est_window_overlap = 0
 
   def infer_batch(
       self,
