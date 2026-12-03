@@ -18,6 +18,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+from importlib.resources import files
 import itertools
 import logging
 import math
@@ -25,13 +26,7 @@ import numpy as np
 import os
 from prpy.numpy.image import parse_image_inputs
 from prpy.numpy.interp import interpolate_vals
-import sys
 from typing import Tuple
-
-if sys.version_info >= (3, 9):
-  from importlib.resources import files
-else:
-  from importlib_resources import files
 
 INPUT_SIZE = (240, 320)
 MAX_SCAN_FRAMES = 60
