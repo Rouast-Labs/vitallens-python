@@ -110,3 +110,43 @@ def test_stream_session_drops_face_after_hold_time():
     session.push(frame, timestamp=1.5)
     assert session.current_face is None
     assert session.current_roi_rust is None
+
+def test_stream_session_updates_roi_when_face_moves():
+  rppg = DummyStreamRPPG()
+  with StreamSession(rppg_method=rppg, face_detector=None) as session:
+    frame = np.zeros((480, 640, 3), dtype=np.uint8)
+    session.push(frame, timestamp=10.0, face=np.array([100, 100, 200, 200]))
+    initial_roi = session.current_roi_rust
+    assert (initial_roi.x, initial_roi.y, initial_roi.width, initial_roi.height) == (120.0, 110.0, 60.0, 80.0)
+
+    session.push(frame, timestamp=10.1, face=np.array([300, 200, 400, 300]))
+    updated_roi = session.current_roi_rust
+    assert (updated_roi.x, updated_roi.y, updated_roi.width, updated_roi.height) == (320.0, 210.0, 60.0, 80.0)
+    buffer_rois = [
+      (roi.x, roi.y, roi.width, roi.height)
+      for _, roi in session.buffer_manager.get_all_buffers()
+    ]
+    assert (320.0, 210.0, 60.0, 80.0) in buffer_rois
+
+def test_stream_session_updates_roi_from_face_detector():
+  detections = [
+    np.array([[[100 / 640, 100 / 480, 200 / 640, 200 / 480]]]),
+    np.array([[[300 / 640, 200 / 480, 400 / 640, 300 / 480]]]),
+  ]
+  calls = []
+
+  def fake_detector(inputs, n_frames, fps):
+    idx = len(calls)
+    calls.append(idx)
+    return detections[min(idx, len(detections) - 1)], None
+
+  rppg = DummyStreamRPPG()
+  with StreamSession(rppg_method=rppg, face_detector=fake_detector, fdet_fs=1.0) as session:
+    frame = np.zeros((480, 640, 3), dtype=np.uint8)
+    session.push(frame, timestamp=10.0)
+    roi1 = session.current_roi_rust
+    assert (roi1.x, roi1.y, roi1.width, roi1.height) == (120.0, 110.0, 60.0, 80.0)
+
+    session.push(frame, timestamp=11.0)
+    roi2 = session.current_roi_rust
+    assert (roi2.x, roi2.y, roi2.width, roi2.height) == (320.0, 210.0, 60.0, 80.0)
