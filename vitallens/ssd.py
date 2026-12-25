@@ -122,19 +122,18 @@ def enforce_temporal_consistency(
     valid = info[...,2]
     idx_perms = list(itertools.permutations(range(max_det_faces)))
     prev_c = centers[0]
-    prev_idx_perm = idx_perms[0]
+    # Centers of the previous frame in the order they have in the output
+    prev_c_ordered = centers[0]
     idxs = []
     for c, v in zip(centers, valid):
       # Assume last known position for any non-valid faces.
       c[v == 0] = prev_c[v == 0]
-      # Order according to prev_idx_perm
-      c_ = np.take(c, prev_idx_perm, axis=0)
       # Compute distances at all possible permutations
-      dists = [np.mean(np.linalg.norm(prev_c - np.take(c_, p, axis=0), axis=1)) for p in idx_perms]
+      dists = [np.mean(np.linalg.norm(prev_c_ordered - np.take(c, p, axis=0), axis=1)) for p in idx_perms]
       # Select permutation of idxs that minimizes distance to prev_centers
       idx_perm = idx_perms[np.argmin(dists)]
       idxs.append(idx_perm)
-      prev_c, prev_idx_perm = c, idx_perm
+      prev_c, prev_c_ordered = c, np.take(c, idx_perm, axis=0)
     return np.asarray(idxs)[...,np.newaxis]
   # Make second axis temporally consistent by minimizing distances between centers
   idxs = distance_minimizing_idxs(boxes, info, max_det_faces)

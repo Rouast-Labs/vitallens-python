@@ -83,6 +83,18 @@ def test_enforce_temporal_consistency():
          [[3, 1, 1, .99], [3, 1, 1, .99]],
          [[4, 1, 1, .99], [4, 1, 1, .99]]]))
   
+def test_enforce_temporal_consistency_three_faces():
+  # 3 stationary faces, detected in a different order from the second frame on
+  faces = np.array([[.0, .0, .2, .2], [.3, .0, .5, .2], [.6, .0, .8, .2]])
+  orders = [[0, 1, 2], [1, 2, 0], [1, 2, 0], [1, 2, 0]]
+  boxes = np.array([faces[order] for order in orders])
+  info = np.array([[[i, 1, 1, .99 - .01 * j] for j in order] for i, order in enumerate(orders)])
+  boxes_out, info_out = enforce_temporal_consistency(
+    boxes=boxes, info=info, n_frames=4)
+  # Each column holds the same face in every frame
+  np.testing.assert_equal(boxes_out, np.array([faces] * 4))
+  np.testing.assert_equal(info_out[..., 3], np.array([[.99, .98, .97]] * 4))
+
 def test_interpolate_unscanned_frames():
   # Example with 2 moving faces, 3 time steps, no detection for face 1 in time step 2, faces swapped in time step 4
   boxes = np.array(
